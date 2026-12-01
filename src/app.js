@@ -1,5 +1,4 @@
 const express = require('express');
-const path = require('path');
 
 const authRoutes = require('./routes/authRoutes');
 const tecnicoRoutes = require('./routes/tecnicoRoutes');
@@ -14,10 +13,6 @@ const app = express();
 
 app.disable('x-powered-by');
 app.use(express.json());
-
-app.use('/tecnico', express.static(
-    path.join(__dirname, '../public')
-));
 
 app.get('/', (req, res) => {
     res.json({
