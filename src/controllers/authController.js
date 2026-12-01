@@ -1,11 +1,6 @@
-
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const {
-    randomUUID,
-    randomBytes,
-    createHash
-} = require('node:crypto');
+const { randomUUID, randomBytes, createHash } = require('node:crypto');
 
 const Auth = require('../models/authModel');
 const Sesion = require('../models/sesionModel');
@@ -13,13 +8,14 @@ const config = require('../config/sesionConfig');
 
 const login = async (req, res) => {
     try {
-        const { id_usuario, password } = req.body || {};
-        const idUsuario = Number(id_usuario);
+        const { correo_electronico, password } = req.body || {};
+        const correo = typeof correo_electronico === 'string'
+            ? correo_electronico.trim()
+            : '';
 
         if (
-            !Number.isSafeInteger(idUsuario) ||
-            idUsuario <= 0 ||
-            !['string', 'number'].includes(typeof id_usuario) ||
+            correo.length > 150 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) ||
             typeof password !== 'string' ||
             !password ||
             Buffer.byteLength(password, 'utf8') > 72
@@ -35,7 +31,7 @@ const login = async (req, res) => {
             });
         }
 
-        const usuario = await Auth.obtenerUsuarioTecnico(idUsuario);
+        const usuario = await Auth.obtenerUsuarioTecnicoPorCorreo(correo);
 
         if (
             !usuario ||
@@ -51,9 +47,7 @@ const login = async (req, res) => {
         }
 
         const idSesion = randomUUID();
-
         const tokenRenovacion = randomBytes(32).toString('hex');
-
         const hashRenovacion = createHash('sha256')
             .update(tokenRenovacion)
             .digest('hex');
@@ -92,15 +86,14 @@ const login = async (req, res) => {
         res.set('Cache-Control', 'no-store');
 
         return res.status(200).json({
-    mensaje: 'Inicio de sesión correcto',
-    token,
-    sesion: {
-        segundos_restantes: config.DURACION_MAXIMA_SEGUNDOS,
-        segundos_inactividad_restantes: config.INACTIVIDAD_SEGUNDOS,
-        aviso_segundos: config.AVISO_SEGUNDOS
-    }
-});
-
+            mensaje: 'Inicio de sesión correcto',
+            token,
+            sesion: {
+                segundos_restantes: config.DURACION_MAXIMA_SEGUNDOS,
+                segundos_inactividad_restantes: config.INACTIVIDAD_SEGUNDOS,
+                aviso_segundos: config.AVISO_SEGUNDOS
+            }
+        });
     } catch (error) {
         console.error('Error de autenticación:', error.message);
 
@@ -110,6 +103,4 @@ const login = async (req, res) => {
     }
 };
 
-module.exports = {
-    login
-};
+module.exports = { login };
